@@ -99,6 +99,7 @@ final class Model: ObservableObject {
     }
 
     var claudeVersion: String? { Engine.bundleVersion(Paths.original) }
+    var pendingUpdate: String? { Engine.pendingUpdate() }
 
     func refreshRunning() {
         running = Set(profiles.filter { !Engine.instances($0).isEmpty }.map(\.id))

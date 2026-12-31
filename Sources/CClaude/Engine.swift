@@ -27,6 +27,10 @@ enum Paths {
     static let launchers = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications")
     /// Binario instalado al que delegan los lanzadores y el vigilante.
     static let installedBinary = URL(fileURLWithPath: "/Applications/CClaude.app/Contents/MacOS/CClaude")
+    /// Donde el actualizador de Claude (ShipIt) deja las versiones descargadas, en carpetas "update.*".
+    /// Es la misma para el original y los clones, porque comparten bundle ID.
+    static let updateCache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("com.anthropic.claudefordesktop.ShipIt")
     static let watcherPlist = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/LaunchAgents/\(Engine.watcherLabel).plist")
 }
@@ -154,6 +158,33 @@ enum Engine {
     /// desarrollador una vez que se abrió. El clon se actualiza re-clonando el original cuando cambia de versión.
     static func setLocked(_ profile: Profile, _ locked: Bool) throws {
         try fm.setAttributes([.immutable: locked], ofItemAtPath: profile.dir.path)
+    }
+
+    // MARK: Actualización pendiente
+
+    /// Versión de Claude ya descargada y más nueva que la del original; nil si no hay. Un perfil no puede
+    /// instalarla (ver setLocked): hay que actualizar el original.
+    static func pendingUpdate() -> String? {
+        guard let current = bundleVersion(Paths.original),
+              let entries = try? fm.contentsOfDirectory(at: Paths.updateCache, includingPropertiesForKeys: nil) else { return nil }
+        return entries
+            .filter { $0.lastPathComponent.hasPrefix("update.") }
+            .compactMap { bundleVersion($0.appendingPathComponent("Claude.app")) }
+            .filter { $0.compare(current, options: .numeric) == .orderedDescending }
+            .max { $0.compare($1, options: .numeric) == .orderedAscending }
+    }
+
+    /// Alerta de que el perfil no puede instalar esa versión. Usa osascript porque el vigilante no tiene interfaz.
+    /// Bloquea hasta que se cierra.
+    static func showUpdateAlert(_ profile: Profile, version: String) throws {
+        try run("/usr/bin/osascript", [
+            "-e", "on run argv",
+            "-e", "activate",
+            "-e", "display alert (item 1 of argv) message (item 2 of argv)",
+            "-e", "end run",
+            "\(profile.appName) no puede actualizarse solo",
+            "Claude \(version) se instala desde tu Claude original. Actualízalo ahí y después cierra \(profile.appName) y vuelve a abrirlo.",
+        ])
     }
 
     // MARK: Lanzador

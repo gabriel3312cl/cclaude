@@ -7,6 +7,9 @@ enum Watcher {
     /// Reaperturas recientes por perfil, para no entrar en un ciclo si el clon insiste en abrir mal.
     private static var recent: [UUID: [Date]] = [:]
 
+    /// Última versión pendiente avisada, para no repetir la alerta cada vez que se reabre un perfil.
+    private static var alertedVersion: String?
+
     static func run() -> Never {
         Engine.log("vigilante: iniciado")
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -57,6 +60,21 @@ enum Watcher {
         recent[profile.id] = attempts + [now]
         do { try Engine.start(profile) } catch {
             Engine.log("vigilante: no pude reabrir \(profile.appName): \(error.localizedDescription)")
+        }
+        alertPendingUpdate(profile)
+    }
+
+    /// Un clon reabierto sin sus datos suele venir de un intento fallido de actualizarlo: si hay una versión
+    /// pendiente, explica cómo instalarla.
+    private static func alertPendingUpdate(_ profile: Profile) {
+        guard let version = Engine.pendingUpdate(), version != alertedVersion else { return }
+        alertedVersion = version
+        Engine.log("vigilante: Claude \(version) pendiente en el original; avisando")
+        // En otra cola: la alerta bloquea hasta que se cierra y el vigilante debe seguir atento.
+        DispatchQueue.global().async {
+            do { try Engine.showUpdateAlert(profile, version: version) } catch {
+                Engine.log("vigilante: no pude mostrar el aviso de actualización: \(error.localizedDescription)")
+            }
         }
     }
 }

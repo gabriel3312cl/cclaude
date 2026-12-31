@@ -21,6 +21,15 @@ struct ContentView: View {
                         .disabled(model.storeUnreadable)
                 }
             } else {
+                if let version = model.pendingUpdate {
+                    Label("Claude \(version) está disponible. Actualiza tu Claude original y después cierra y vuelve a abrir tus perfiles: ellos no pueden instalarla.",
+                          systemImage: "arrow.down.circle")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                    Divider()
+                }
                 List(model.profiles) { profile in
                     ProfileRow(profile: profile, onDelete: { pendingDelete = profile })
                 }
@@ -47,6 +56,9 @@ struct ContentView: View {
                 .disabled(model.claudeVersion == nil || model.storeUnreadable)
             }
             .padding(10)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.refreshRunning()
         }
         .sheet(isPresented: $showingNew) { NewProfileSheet() }
         .confirmationDialog(

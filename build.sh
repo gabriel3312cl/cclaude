@@ -31,7 +31,10 @@ echo "Listo: $APP"
 if [ "$1" = "install" ]; then
     rm -rf /Applications/CClaude.app
     cp -R "$APP" /Applications/CClaude.app
-    # Si el vigilante está activo, que tome el binario nuevo.
-    launchctl kickstart -k "gui/$(id -u)/dev.cclaude.watcher" 2>/dev/null || true
+    # Si el vigilante está activo, se registra de nuevo: con solo reiniciarlo, launchd rechaza
+    # el binario nuevo porque su firma cambió (OS_REASON_CODESIGNING).
+    if [ -f "$HOME/Library/LaunchAgents/dev.cclaude.watcher.plist" ]; then
+        /Applications/CClaude.app/Contents/MacOS/CClaude --watcher on
+    fi
     echo "Instalado: /Applications/CClaude.app"
 fi

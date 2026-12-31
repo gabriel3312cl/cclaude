@@ -11,7 +11,7 @@ Proyecto personal no oficial, sin relación con Anthropic.
 - Crea perfiles que se abren como apps separadas ("Claude Trabajo", "Claude Personal") desde Spotlight, Launchpad o el Dock.
 - Separa también la configuración de Claude Code de cada perfil.
 - No modifica tu Claude original.
-- Actualiza los perfiles cuando se actualiza el Claude original.
+- Actualiza los perfiles cuando se actualiza el Claude original, y avisa si hay una versión nueva que instalar ahí.
 - Opcionalmente, corrige en segundo plano los perfiles que macOS o el actualizador abran con la cuenta equivocada.
 
 ## Requisitos
@@ -52,6 +52,8 @@ La casilla **Corregir perfiles automáticamente** activa el vigilante. También 
 Cada perfil usa una copia de `Claude.app`, que en APFS es un clon y casi no ocupa espacio extra. CClaude la abre con `--user-data-dir` y `CLAUDE_CONFIG_DIR` apuntando a las carpetas del perfil. El contenido del clon no se altera, para que su firma siga siendo válida.
 
 El clon comparte identificador con el Claude original, así que su actualizador podría reemplazarlo y reabrirlo con la otra cuenta. Para evitarlo, CClaude bloquea la carpeta del perfil y vuelve a clonar el original cuando cambia de versión. Esa actualización ocurre al abrir el perfil.
+
+Por eso el botón de actualizar que muestra Claude dentro de un perfil no funciona, ni con contraseña de administrador. Cuando hay una versión descargada más nueva que el original, CClaude lo avisa en su ventana y, si el vigilante está activo, con una alerta al reabrirse el perfil.
 
 El vigilante es un agente de `launchd`. Si detecta un perfil abierto sin sus datos, lo cierra y lo vuelve a abrir correctamente.
 
